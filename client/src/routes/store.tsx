@@ -4,6 +4,7 @@ import { useTheme, useAuth } from "../app/hooks.js";
 import { useState, useEffect } from "react";
 import api, { apiErrorMessage } from "../services/api.js";
 import { AuthUser } from "../contexts/AuthContext.js";
+import { Theme } from "../styles/themes.js";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faLock, faUnlock, faCoins } from "@fortawesome/free-solid-svg-icons";
 import Dialog from "@mui/material/Dialog";
@@ -15,16 +16,6 @@ import Snackbar from "@mui/material/Snackbar";
 import Alert from "@mui/material/Alert";
 import Skeleton from "../components/Skeleton";
 import { useDelayedSkeleton } from "../hooks/useDelayedSkeleton";
-
-interface Theme {
-  name: string;
-  unlocked: boolean;
-  primaryColor: string;
-  secondaryColor: string;
-  backgroundColor: string;
-  primaryDark: string;
-  primaryLight: string;
-}
 
 export default function Store() {
   const { theme } = useTheme();
@@ -165,6 +156,7 @@ export default function Store() {
                     borderRadius: "8px",
                     padding: "16px",
                     backgroundColor: t.backgroundColor,
+                    color: t.textColor,
                     display: "flex",
                     flexDirection: "column",
                     alignItems: "center",
@@ -192,7 +184,7 @@ export default function Store() {
                         icon={faCoins}
                         style={{
                           marginLeft: "4px",
-                          color: theme.secondaryColor,
+                          color: t.secondaryColor,
                         }}
                       />
                     </div>
@@ -210,7 +202,7 @@ export default function Store() {
                         icon={faLock}
                         style={{
                           marginLeft: "8px",
-                          color: theme.secondaryColor,
+                          color: t.secondaryColor,
                         }}
                       />
                     ) : (
@@ -218,7 +210,7 @@ export default function Store() {
                         icon={faUnlock}
                         style={{
                           marginLeft: "8px",
-                          color: theme.secondaryColor,
+                          color: t.secondaryColor,
                         }}
                       />
                     )}

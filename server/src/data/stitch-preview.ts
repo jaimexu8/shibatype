@@ -1,35 +1,6 @@
-import { Theme } from "../interfaces/store.interface";
-
 export const isStitchPreview = (): boolean =>
   process.env.STITCH_PREVIEW === "1" ||
   process.env.NODE_ENV === "stitch-preview";
-
-export const STITCH_PREVIEW_THEMES: Theme[] = [
-  {
-    name: "dark",
-    primaryColor: "#636669",
-    secondaryColor: "#D6985C",
-    backgroundColor: "#333437",
-    primaryDark: "#2B2E31",
-    primaryLight: "#636669",
-  },
-  {
-    name: "cafe",
-    primaryColor: "#dda15e",
-    secondaryColor: "#fefae0",
-    backgroundColor: "#763F0E",
-    primaryDark: "#283618",
-    primaryLight: "#606c38",
-  },
-  {
-    name: "pine",
-    primaryColor: "#dad7cd",
-    secondaryColor: "#a3b18a",
-    backgroundColor: "#588157",
-    primaryDark: "#3a5a40",
-    primaryLight: "#344e41",
-  },
-];
 
 export const STITCH_PREVIEW_LEADERBOARD = [
   {

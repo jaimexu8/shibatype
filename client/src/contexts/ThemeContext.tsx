@@ -1,10 +1,12 @@
 import React, { createContext, useState, useEffect, ReactNode } from "react";
-import { Theme, themeByName } from "../styles/themes";
+import { Theme, dark } from "../styles/themes";
 import { useAuth } from "../app/hooks";
+import api from "../services/api";
 
 interface ThemeContextProps {
   theme: Theme;
-  setTheme: (theme: Theme) => void;
+  themes: Theme[];
+  selectTheme: (name: string) => void;
 }
 
 interface ThemeProviderProps {
@@ -15,13 +17,23 @@ const ThemeContext = createContext<ThemeContextProps | undefined>(undefined);
 
 export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
   const { currentUser } = useAuth();
-  const [theme, setTheme] = useState<Theme>(() =>
-    themeByName(currentUser?.selectedTheme)
+  const [themes, setThemes] = useState<Theme[]>([dark]);
+  const [themeName, setThemeName] = useState(
+    currentUser?.selectedTheme ?? dark.name
   );
 
   useEffect(() => {
-    setTheme(themeByName(currentUser?.selectedTheme));
+    api
+      .get<{ themes: Theme[] }>("/api/store/themes")
+      .then((response) => setThemes(response.data.themes))
+      .catch((error) => console.error("Failed to load themes:", error));
+  }, []);
+
+  useEffect(() => {
+    setThemeName(currentUser?.selectedTheme ?? dark.name);
   }, [currentUser?.selectedTheme]);
+
+  const theme = themes.find((t) => t.name === themeName) ?? dark;
 
   useEffect(() => {
     document.documentElement.style.setProperty("--text-color", theme.textColor);
@@ -36,7 +48,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
   }, [theme]);
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme }}>
+    <ThemeContext.Provider value={{ theme, themes, selectTheme: setThemeName }}>
       {children}
     </ThemeContext.Provider>
   );

@@ -1,13 +1,14 @@
 import App from "../server";
 import AuthRoute from "../routes/auth.route";
 import UserRoute from "../routes/user.route";
+import StoreRoute from "../routes/store.route";
 import request from "supertest";
 import mongoose from "mongoose";
 import { config } from "../utils/config";
 import { defaultSignupData, testSessionOptions } from "./setup/test.utils";
 
 const appInstance = new App(
-  [new AuthRoute(), new UserRoute()],
+  [new AuthRoute(), new UserRoute(), new StoreRoute()],
   testSessionOptions
 );
 
@@ -22,7 +23,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await Promise.all(
-    ["users", "themes", "tests"].map((name) =>
+    ["users", "tests"].map((name) =>
       mongoose.connection.db.collection(name).deleteMany({})
     )
   );
@@ -93,7 +94,6 @@ describe("user endpoints", () => {
   });
 
   it("charges coins to buy a theme and only allows selecting owned themes", async () => {
-    await mongoose.connection.db.collection("themes").insertOne({ name: "cafe" });
     const agent = request.agent(appInstance.app);
     await agent.post("/api/auth/signup").send(defaultSignupData);
 
@@ -109,5 +109,37 @@ describe("user endpoints", () => {
     const selected = await agent.put("/api/user/me/theme").send({ theme: "cafe" });
     expect(selected.statusCode).toBe(200);
     expect(selected.body.selectedTheme).toBe("cafe");
+  });
+});
+
+describe("themes", () => {
+  it("lists every theme with all of its colors", async () => {
+    const response = await request(appInstance.app).get("/api/store/themes");
+    expect(response.statusCode).toBe(200);
+    expect(response.body.themes.length).toBeGreaterThan(3);
+    for (const theme of response.body.themes) {
+      expect(Object.keys(theme).sort()).toEqual(
+        [
+          "backgroundColor",
+          "incorrectChar",
+          "name",
+          "primaryColor",
+          "primaryDark",
+          "primaryLight",
+          "secondaryColor",
+          "textColor",
+          "typedChar",
+          "untypedChar",
+        ]
+      );
+    }
+  });
+
+  it("rejects buying a theme that does not exist", async () => {
+    const agent = request.agent(appInstance.app);
+    await agent.post("/api/auth/signup").send(defaultSignupData);
+    await agent.post("/api/user/me/coins").send({ coinsToAdd: 150 });
+    const response = await agent.post("/api/user/me/themes").send({ theme: "not-a-theme" });
+    expect(response.statusCode).toBe(400);
   });
 });

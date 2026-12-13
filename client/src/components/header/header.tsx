@@ -26,11 +26,10 @@ import {
 } from "@mui/material";
 import api from "../../services/api";
 import { AuthUser } from "../../contexts/AuthContext";
-import { dark, cafe, pine, themeByName } from "../../styles/themes";
 import "./header.css";
 
 export default function Header() {
-  const { theme, setTheme } = useTheme();
+  const { theme, themes, selectTheme } = useTheme();
   const { currentUser, setCurrentUser } = useAuth();
   const [open, setOpen] = useState(false);
   const [selectedTheme, setSelectedTheme] = useState(theme.name);
@@ -83,7 +82,7 @@ export default function Header() {
       return;
     }
 
-    setTheme(themeByName(selectedTheme));
+    selectTheme(selectedTheme);
 
     if (currentUser) {
       api
@@ -99,11 +98,11 @@ export default function Header() {
     document.documentElement.style.setProperty("--text-color", theme.textColor);
   }, [theme]);
 
-  const themeOptions = [
-    { value: "dark", name: "Dark", color: dark.backgroundColor },
-    { value: "cafe", name: "Cafe", color: cafe.backgroundColor },
-    { value: "pine", name: "Pine", color: pine.backgroundColor },
-  ];
+  const themeOptions = themes.map((t) => ({
+    value: t.name,
+    name: t.name.charAt(0).toUpperCase() + t.name.slice(1),
+    color: t.backgroundColor,
+  }));
 
   return (
     <header className="header">
@@ -209,7 +208,13 @@ export default function Header() {
           </DialogTitle>
 
           <DialogContent sx={{ pt: 2 }}>
-            <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)" },
+                gap: 2,
+              }}
+            >
               {themeOptions.map((option) => {
                 const isUnlocked = userThemes.includes(option.value);
                 return (
