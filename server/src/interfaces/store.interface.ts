@@ -5,4 +5,8 @@ export interface Theme {
   backgroundColor: string;
   primaryDark: string;
   primaryLight: string;
+  textColor: string;
+  untypedChar: string;
+  typedChar: string;
+  incorrectChar: string;
 }

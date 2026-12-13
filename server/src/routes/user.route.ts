@@ -1,6 +1,6 @@
 import { Router } from "express";
 import UserModel, { toPublicUser } from "../models/User";
-import ThemeModel from "../models/Theme";
+import { isTheme } from "../data/themes";
 import { requireAuth } from "../middlewares/auth.middleware";
 import { Routes } from "../interfaces/app.interface";
 
@@ -35,7 +35,7 @@ export default class UserRoute implements Routes {
     this.router.post("/api/user/me/themes", requireAuth, async (req, res) => {
       try {
         const { theme } = req.body ?? {};
-        if (typeof theme !== "string" || !(await ThemeModel.exists({ name: theme }))) {
+        if (!isTheme(theme)) {
           return res.status(400).send({ message: "Unknown theme." });
         }
         const user = await UserModel.findOneAndUpdate(
