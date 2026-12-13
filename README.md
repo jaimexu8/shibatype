@@ -1,6 +1,6 @@
 # Shibatype
 
-[https://shibatype.vercel.app](https://shibatype.vercel.app)
+[https://shibatype.jaimexu.dev](https://shibatype.jaimexu.dev)
 
 Customizable typing test website with a leaderboard, shop, user-authentication, and selectable themes.
 
@@ -9,7 +9,7 @@ Customizable typing test website with a leaderboard, shop, user-authentication, 
 - **Frontend**: React, TypeScript, Material-UI, Tailwind CSS
 - **Backend**: Node.js, Express, TypeScript, MongoDB
 - **Authentication**: Firebase
-- **Deployment**: Vercel, Docker, GitHub Actions
+- **Deployment**: Docker Compose on a home server, frp tunnel, GitHub Actions
 
 ### Local Development
 
@@ -39,3 +39,15 @@ Customizable typing test website with a leaderboard, shop, user-authentication, 
    ```bash
    docker-compose up --build
    ```
+
+### Production
+
+The production stack runs on a home server behind CGNAT. `docker-compose.yml`
+starts MongoDB, the API, Caddy (serving the client and proxying `/api`) and
+frpc, which tunnels `shibatype.jaimexu.dev` to the frps relay on the GCP VM.
+The VM's Caddy terminates TLS and forwards the host to frps.
+
+```bash
+# .env needs the VITE_FIREBASE_* values and FRP_AUTH_TOKEN
+docker compose up -d --build
+```

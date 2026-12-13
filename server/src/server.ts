@@ -15,6 +15,11 @@ export default class App {
     this.app.use(cors());
     this.app.use(bodyParser.json());
 
+    this.app.get("/api/health", (_req, res) => {
+      const connected = mongoose.connection.readyState === 1;
+      res.status(connected ? 200 : 503).send({ database: connected });
+    });
+
     routes.forEach((route) => {
       this.app.use("/", route.router);
     });

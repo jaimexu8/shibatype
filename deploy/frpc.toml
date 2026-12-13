@@ -1,0 +1,21 @@
+# Dials frps on the GCP relay. The relay's Caddy terminates TLS for
+# shibatype.jaimexu.dev and forwards to frps, which routes by Host to web:80.
+serverAddr = "mc.trapaholics.net"
+serverPort = 7000
+loginFailExit = false
+
+auth.method = "token"
+auth.token = "{{ .Envs.FRP_AUTH_TOKEN }}"
+
+transport.tls.enable = true
+transport.tcpMux = false
+
+log.to = "console"
+log.level = "info"
+
+[[proxies]]
+name = "shibatype-web"
+type = "http"
+localIP = "web"
+localPort = 80
+customDomains = ["shibatype.jaimexu.dev"]
