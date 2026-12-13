@@ -1,9 +1,9 @@
 import Header from "../components/header/header.js";
 import Footer from "../components/footer/footer.js";
-import { useTheme, useUser } from "../app/hooks.js";
+import { useTheme, useAuth } from "../app/hooks.js";
 import { useState, useEffect } from "react";
-import api from "../services/api.js";
-import { getAuth } from "firebase/auth";
+import api, { apiErrorMessage } from "../services/api.js";
+import { AuthUser } from "../contexts/AuthContext.js";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faLock, faUnlock, faCoins } from "@fortawesome/free-solid-svg-icons";
 import Dialog from "@mui/material/Dialog";
@@ -28,15 +28,13 @@ interface Theme {
 
 export default function Store() {
   const { theme } = useTheme();
-  const { updateUserData } = useUser();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const [user, setUser] = useState<any>();
+  const { currentUser, setCurrentUser } = useAuth();
+  const isLoggedIn = currentUser !== null;
   const [themes, setThemes] = useState<Theme[]>([]);
   const [loadingThemes, setLoadingThemes] = useState(true);
   const showSkeleton = useDelayedSkeleton(loadingThemes);
   const [purchaseDialogOpen, setPurchaseDialogOpen] = useState(false);
   const [selectedTheme, setSelectedTheme] = useState<Theme | null>(null);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [toastOpen, setToastOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
   const [toastSeverity, setToastSeverity] = useState<
@@ -47,9 +45,6 @@ export default function Store() {
     async function fetchThemes() {
       try {
         setLoadingThemes(true);
-        const auth = getAuth();
-        const currentUser = auth.currentUser;
-
         const themesResponse = await api.get("/api/store/themes");
         let fetchedThemes = themesResponse.data.themes || themesResponse.data;
 
@@ -59,19 +54,6 @@ export default function Store() {
         }
 
         setThemes(fetchedThemes);
-
-        if (currentUser) {
-          try {
-            const userResponse = await api.get(`/api/user/${currentUser.uid}`);
-            setUser(userResponse.data);
-            setIsLoggedIn(true);
-          } catch (error) {
-            console.error("Error fetching user data:", error);
-            setIsLoggedIn(false);
-          }
-        } else {
-          setIsLoggedIn(false);
-        }
 
         setLoadingThemes(false);
       } catch (error) {
@@ -110,21 +92,19 @@ export default function Store() {
       return;
     }
 
-    if (user && user.coins >= 100 && selectedTheme) {
+    if (currentUser && currentUser.coins >= 100 && selectedTheme) {
       try {
-        const updatedUser = {
-          ...user,
-          coins: user.coins - 100,
-          themes: [...(user.themes || []), selectedTheme.name],
-        };
-        await api.put(`/api/user/unlockTheme/${user.firebaseID}`, updatedUser);
-        setUser(updatedUser);
-        await updateUserData(); // Refresh user data in context
+        const response = await api.post<AuthUser>("/api/user/me/themes", {
+          theme: selectedTheme.name,
+        });
+        setCurrentUser(response.data);
         setPurchaseDialogOpen(false);
         showToast(`Successfully purchased ${selectedTheme.name}!`, "success");
       } catch (error) {
-        showToast("There was an error purchasing this theme.", "error");
-        console.error(error);
+        showToast(
+          apiErrorMessage(error, "There was an error purchasing this theme."),
+          "error"
+        );
       }
     } else {
       showToast("Not enough coins to purchase this theme.", "warning");
@@ -175,7 +155,7 @@ export default function Store() {
                 )) : null
               : themes.map((t, index) => {
               const isUnlocked =
-                isLoggedIn && user?.themes && user.themes.includes(t.name);
+                currentUser?.themes.includes(t.name) ?? false;
               return (
                 <div
                   key={index}

@@ -2,17 +2,22 @@ import mongoose from "mongoose";
 
 const UserSchema = new mongoose.Schema(
   {
-    firebaseID: {
-      type: String,
-      required: true,
-    },
     displayName: {
       type: String,
       required: true,
+      trim: true,
     },
     email: {
       type: String,
       required: true,
+      unique: true,
+      lowercase: true,
+      trim: true,
+    },
+    passwordHash: {
+      type: String,
+      required: true,
+      select: false,
     },
     tests: {
       type: [{ type: mongoose.Schema.Types.ObjectId, ref: "Test" }],
@@ -39,4 +44,18 @@ const UserSchema = new mongoose.Schema(
 );
 
 const UserModel = mongoose.model("users", UserSchema);
+
+type UserDocument = InstanceType<typeof UserModel>;
+
+export function toPublicUser(user: UserDocument) {
+  return {
+    id: user._id.toString(),
+    displayName: user.displayName,
+    email: user.email,
+    coins: user.coins,
+    themes: user.themes,
+    selectedTheme: user.selectedTheme,
+  };
+}
+
 export default UserModel;

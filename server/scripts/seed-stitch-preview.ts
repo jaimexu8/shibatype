@@ -4,10 +4,13 @@
  *
  * Usage: npx ts-node scripts/seed-stitch-preview.ts
  */
+import { randomBytes } from "crypto";
 import mongoose from "mongoose";
 import { config } from "../src/utils/config";
 import ThemeModel from "../src/models/Theme";
 import TestModel from "../src/models/Test";
+import UserModel from "../src/models/User";
+import { hashPassword } from "../src/utils/password";
 import { defaultTestPrompt } from "../src/tests/setup/test.utils";
 
 const PREVIEW_THEMES = [
@@ -69,9 +72,18 @@ async function seed(): Promise<void> {
   if (testCount === 0) {
     const prompt = defaultTestPrompt;
     const wordsTyped = prompt.split(" ").length;
+    const users = await UserModel.insertMany(
+      await Promise.all(
+        PREVIEW_LEADERBOARD.map(async (entry, index) => ({
+          displayName: entry.displayName,
+          email: `stitch-preview-${index}@example.com`,
+          passwordHash: await hashPassword(randomBytes(32).toString("hex")),
+        }))
+      )
+    );
     await TestModel.insertMany(
       PREVIEW_LEADERBOARD.map((entry, index) => ({
-        firebaseID: `stitch-preview-${index}`,
+        user: users[index]._id,
         displayName: entry.displayName,
         wpm: entry.wpm,
         accuracy: entry.accuracy,

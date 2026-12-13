@@ -49,3 +49,14 @@ export const pine: Theme = {
   typedChar: "#ffffff",
   incorrectChar: "rgb(255, 116, 116)",
 };
+
+export function themeByName(name: string | undefined): Theme {
+  switch (name) {
+    case "cafe":
+      return cafe;
+    case "pine":
+      return pine;
+    default:
+      return dark;
+  }
+}

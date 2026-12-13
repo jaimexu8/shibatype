@@ -1,6 +1,4 @@
 export default interface CreateTestData {
-  firebaseID: string;
-  displayName: string;
   wpm: number;
   accuracy: number;
   prompt: string;

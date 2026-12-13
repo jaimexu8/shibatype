@@ -1,8 +1,7 @@
 import ReactDOM from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
-import { AuthProvider } from "./contexts/AuthContext";
+import { AuthProvider } from "./contexts/AuthProvider";
 import { ThemeProvider } from "./contexts/ThemeContext";
-import { UserProvider } from "./contexts/UserProvider";
 import ToastProvider from "./components/ToastContainer";
 import Root from "./routes/root";
 import Leaderboard from "./routes/leaderboard";
@@ -41,11 +40,9 @@ const root = ReactDOM.createRoot(
 root.render(
   <AuthProvider>
     <ThemeProvider>
-      <UserProvider>
-        <ToastProvider>
-          <RouterProvider router={router} />
-        </ToastProvider>
-      </UserProvider>
+      <ToastProvider>
+        <RouterProvider router={router} />
+      </ToastProvider>
     </ThemeProvider>
   </AuthProvider>
 );

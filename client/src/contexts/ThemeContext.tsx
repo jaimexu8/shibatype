@@ -1,5 +1,6 @@
 import React, { createContext, useState, useEffect, ReactNode } from "react";
-import { Theme, dark, cafe, pine } from "../styles/themes";
+import { Theme, themeByName } from "../styles/themes";
+import { useAuth } from "../app/hooks";
 
 interface ThemeContextProps {
   theme: Theme;
@@ -8,47 +9,19 @@ interface ThemeContextProps {
 
 interface ThemeProviderProps {
   children: ReactNode;
-  firebaseID?: string;
 }
 
 const ThemeContext = createContext<ThemeContextProps | undefined>(undefined);
 
-export const ThemeProvider: React.FC<ThemeProviderProps> = ({
-  children,
-  firebaseID,
-}) => {
-  const [theme, setTheme] = useState<Theme>(dark);
+export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
+  const { currentUser } = useAuth();
+  const [theme, setTheme] = useState<Theme>(() =>
+    themeByName(currentUser?.selectedTheme)
+  );
 
   useEffect(() => {
-    const fetchUserTheme = async () => {
-      if (!firebaseID) return;
-      try {
-        const response = await fetch(`/api/user/theme/${firebaseID}`);
-        if (!response.ok) {
-          console.error("Failed to fetch user theme");
-          return;
-        }
-        const userTheme = await response.json();
-        switch (userTheme) {
-          case "dark":
-            setTheme(dark);
-            break;
-          case "cafe":
-            setTheme(cafe);
-            break;
-          case "pine":
-            setTheme(pine);
-            break;
-          default:
-            setTheme(dark);
-        }
-      } catch (error) {
-        console.error("Error fetching theme:", error);
-      }
-    };
-
-    fetchUserTheme();
-  }, [firebaseID]);
+    setTheme(themeByName(currentUser?.selectedTheme));
+  }, [currentUser?.selectedTheme]);
 
   useEffect(() => {
     document.documentElement.style.setProperty("--text-color", theme.textColor);

@@ -8,7 +8,7 @@ Customizable typing test website with a leaderboard, shop, user-authentication, 
 
 - **Frontend**: React, TypeScript, Material-UI, Tailwind CSS
 - **Backend**: Node.js, Express, TypeScript, MongoDB
-- **Authentication**: Firebase
+- **Authentication**: Email and password with server-side sessions (express-session, MongoDB store)
 - **Deployment**: Docker Compose on a home server, frp tunnel, GitHub Actions
 
 ### Local Development
@@ -48,6 +48,6 @@ frpc, which tunnels `shibatype.jaimexu.dev` to the frps relay on the GCP VM.
 The VM's Caddy terminates TLS and forwards the host to frps.
 
 ```bash
-# .env needs the VITE_FIREBASE_* values and FRP_AUTH_TOKEN
+# .env needs SESSION_SECRET and FRP_AUTH_TOKEN
 docker compose up -d --build
 ```

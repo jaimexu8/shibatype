@@ -19,3 +19,5 @@ type = "http"
 localIP = "web"
 localPort = 80
 customDomains = ["shibatype.jaimexu.dev"]
+# Only the relay's HTTPS-only Caddy can reach this proxy, and frp drops its header.
+requestHeaders.set.X-Forwarded-Proto = "https"

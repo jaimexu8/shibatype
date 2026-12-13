@@ -1,19 +1,48 @@
 import express from "express";
 import mongoose from "mongoose";
 import bodyParser from "body-parser";
-import cors from "cors";
+import session, { Store } from "express-session";
 import { Routes } from "./interfaces/app.interface";
-import { config } from "./utils/config";
+import { config, SESSION_COOKIE_NAME } from "./utils/config";
+
+declare module "express-session" {
+  interface SessionData {
+    userId: string;
+  }
+}
+
+const SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
+export interface SessionOptions {
+  secret: string;
+  store?: Store;
+  secureCookies?: boolean;
+}
 
 export default class App {
   public app: express.Application;
   public env: string = process.env.NODE_ENV || "development";
   public port: string = process.env.PORT || "3000";
 
-  constructor(routes: Routes[]) {
+  constructor(routes: Routes[], sessionOptions: SessionOptions) {
     this.app = express();
-    this.app.use(cors());
+    this.app.set("trust proxy", "loopback, linklocal, uniquelocal");
     this.app.use(bodyParser.json());
+    this.app.use(
+      session({
+        name: SESSION_COOKIE_NAME,
+        secret: sessionOptions.secret,
+        store: sessionOptions.store,
+        resave: false,
+        saveUninitialized: false,
+        cookie: {
+          httpOnly: true,
+          sameSite: "lax",
+          secure: sessionOptions.secureCookies ?? false,
+          maxAge: SESSION_MAX_AGE_MS,
+        },
+      })
+    );
 
     this.app.get("/api/health", (_req, res) => {
       const connected = mongoose.connection.readyState === 1;
