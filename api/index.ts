@@ -1,4 +1,4 @@
-import type { VercelRequest, VercelResponse } from "@vercel/node";
+import type { IncomingMessage, ServerResponse } from "http";
 import express, { Express } from "express";
 import cors from "cors";
 import { connectToDatabase } from "./db";
@@ -30,7 +30,7 @@ function getApp(): Express {
   return app;
 }
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export default async function handler(req: IncomingMessage, res: ServerResponse) {
   console.log(`API request: ${req.method} ${req.url}`);
 
   try {
@@ -41,9 +41,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     const app = getApp();
-    return app(req as any, res as any);
+    return app(req, res);
   } catch (error) {
     console.error("Error handling request:", error);
-    res.status(500).json({ error: "Internal server error" });
+    res.statusCode = 500;
+    res.setHeader("Content-Type", "application/json");
+    res.end(JSON.stringify({ error: "Internal server error" }));
   }
 }

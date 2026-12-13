@@ -1,28 +1,7 @@
-import {
-  createContext,
-  ReactNode,
-  useEffect,
-  useState,
-  useCallback,
-} from "react";
+import { ReactNode, useEffect, useState, useCallback } from "react";
 import { useAuth } from "../app/hooks";
 import api from "../services/api";
-
-interface UserData {
-  coins: number;
-  themes: string[];
-  selectedTheme: string;
-}
-
-interface UserContextType {
-  userData: UserData | null;
-  updateUserData: () => Promise<void>;
-  addCoins: (amount: number) => Promise<void>;
-}
-
-export const UserContext = createContext<UserContextType | undefined>(
-  undefined
-);
+import { UserContext, UserData } from "./UserContext";
 
 interface UserProviderProps {
   children: ReactNode;

@@ -4,7 +4,7 @@ import request from "supertest";
 import mongoose from "mongoose";
 import { config } from "../utils/config";
 import { CreateUserData } from "../interfaces/user.interface";
-import { v4 as uuidv4 } from "uuid";
+import { randomUUID } from "crypto";
 
 const routes = [new UserRoute()];
 const appInstance = new App(routes);
@@ -28,7 +28,7 @@ beforeEach(async () => {
 describe("POST /api/user/", () => {
   it("User account information should be saved when created", async () => {
     const userData: CreateUserData = {
-      firebaseID: uuidv4(),
+      firebaseID: randomUUID(),
       displayName: "user123",
       email: "user123@gmail.com",
     };

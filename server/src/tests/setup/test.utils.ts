@@ -1,5 +1,5 @@
 import { CreateUserData } from "../../interfaces/user.interface";
-import { v4 as uuidv4 } from "uuid";
+import { randomUUID } from "crypto";
 import CreateTestData from "../../interfaces/test.interface";
 
 export const defaultTestPrompt =
@@ -21,7 +21,7 @@ export function defaultCreateTestData(firebaseID: string): CreateTestData {
 }
 
 export const defaultUserData: CreateUserData = {
-  firebaseID: uuidv4(),
+  firebaseID: randomUUID(),
   displayName: "user123",
   email: "user123@gmail.com",
 };
