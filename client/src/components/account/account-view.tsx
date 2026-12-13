@@ -22,6 +22,7 @@ interface AccountViewProps {
 
 export default function AccountView({ setAccountViewType }: AccountViewProps) {
   const { currentUser, logout } = useAuth();
+  const userId = currentUser?.id;
   const { theme } = useTheme();
   const [tests, setTests] = useState<Test[]>([]);
   const [loading, setLoading] = useState(true);
@@ -29,9 +30,9 @@ export default function AccountView({ setAccountViewType }: AccountViewProps) {
 
   useEffect(() => {
     const fetchUserTests = async () => {
-      if (currentUser?.uid) {
+      if (userId) {
         try {
-          const response = await api.get(`/api/test/user/${currentUser.uid}`);
+          const response = await api.get("/api/test/me");
           if (Array.isArray(response.data)) {
             setTests(response.data);
             setLoading(false);
@@ -47,7 +48,7 @@ export default function AccountView({ setAccountViewType }: AccountViewProps) {
     };
 
     fetchUserTests();
-  }, [currentUser?.uid]);
+  }, [userId]);
 
   const handleLogout = async () => {
     await logout();

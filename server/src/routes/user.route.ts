@@ -1,7 +1,10 @@
 import { Router } from "express";
-import UserModel from "../models/User";
-import { validateUser } from "../middlewares/user.middleware";
+import UserModel, { toPublicUser } from "../models/User";
+import ThemeModel from "../models/Theme";
+import { requireAuth } from "../middlewares/auth.middleware";
 import { Routes } from "../interfaces/app.interface";
+
+export const THEME_PRICE = 100;
 
 export default class UserRoute implements Routes {
   public router = Router();
@@ -11,126 +14,67 @@ export default class UserRoute implements Routes {
   }
 
   private initializeRoutes() {
-    this.router.post("/api/user/", validateUser, async (req, res) => {
+    this.router.put("/api/user/me/theme", requireAuth, async (req, res) => {
       try {
-        const user = new UserModel({
-          ...req.body,
-          tests: [],
-        });
+        const { theme } = req.body ?? {};
+        const user = await UserModel.findById(req.session.userId);
+        if (!user) {
+          return res.status(401).send({ message: "Not signed in." });
+        }
+        if (typeof theme !== "string" || !user.themes.includes(theme)) {
+          return res.status(400).send({ message: "You do not own that theme." });
+        }
+        user.selectedTheme = theme;
         await user.save();
-        res.status(201).send(user);
-      } catch (error) {
-        const errorMessage =
-          error instanceof Error ? error.message : String(error);
-        res
-          .status(500)
-          .send({ message: "Internal Server Error", error: errorMessage });
+        res.status(200).send(toPublicUser(user));
+      } catch {
+        res.status(500).send({ message: "Internal Server Error" });
       }
     });
-    this.router.get("/api/user/:firebaseID", async (req, res) => {
+
+    this.router.post("/api/user/me/themes", requireAuth, async (req, res) => {
       try {
-        const firebaseID = req.params.firebaseID;
-        const user = await UserModel.findOne({ firebaseID });
-        if (!user) {
-          return res.status(404).send({ message: "User not found" });
+        const { theme } = req.body ?? {};
+        if (typeof theme !== "string" || !(await ThemeModel.exists({ name: theme }))) {
+          return res.status(400).send({ message: "Unknown theme." });
         }
-        res.status(200).send(user);
-      } catch (error) {
-        const errorMessage =
-          error instanceof Error ? error.message : String(error);
-        res
-          .status(500)
-          .send({ message: "Internal Server Error", error: errorMessage });
-      }
-    });
-    this.router.get("/api/user/theme/:firebaseID", async (req, res) => {
-      try {
-        const firebaseID = req.params.firebaseID;
-        const user = await UserModel.findOne({ firebaseID });
-        if (!user) {
-          return res.status(404).send({ message: "User not found" });
-        }
-        res.status(200).send(user.selectedTheme);
-      } catch (error) {
-        const errorMessage =
-          error instanceof Error ? error.message : String(error);
-        res
-          .status(500)
-          .send({ message: "Internal Server Error", error: errorMessage });
-      }
-    });
-    this.router.post(
-      "/api/user/selectTheme/:firebaseID/:theme",
-      async (req, res) => {
-        try {
-          const firebaseID = req.params.firebaseID;
-          const user = await UserModel.findOne({ firebaseID });
-          if (!user) {
-            return res.status(404).send({ message: "User not found" });
-          }
-          user.selectedTheme = req.params.theme;
-          await user.save();
-          return res.status(200).send({
-            message: "Theme updated successfully",
-            theme: user.selectedTheme,
-          });
-        } catch (error) {
-          const errorMessage =
-            error instanceof Error ? error.message : String(error);
-          res
-            .status(500)
-            .send({ message: "Internal Server Error", error: errorMessage });
-        }
-      }
-    );
-    this.router.put("/api/user/unlockTheme/:firebaseID", async (req, res) => {
-      try {
-        const firebaseID = req.params.firebaseID;
-        const updateData = req.body;
-        const updatedUser = await UserModel.findOneAndUpdate(
-          { firebaseID },
-          updateData,
+        const user = await UserModel.findOneAndUpdate(
+          {
+            _id: req.session.userId,
+            themes: { $ne: theme },
+            coins: { $gte: THEME_PRICE },
+          },
+          { $inc: { coins: -THEME_PRICE }, $push: { themes: theme } },
           { new: true }
         );
-        if (!updatedUser) {
-          return res.status(404).send({ message: "User not found" });
+        if (!user) {
+          return res
+            .status(409)
+            .send({ message: "Theme already owned or not enough coins." });
         }
-        res.status(200).send(updatedUser);
-      } catch (error) {
-        const errorMessage =
-          error instanceof Error ? error.message : String(error);
-        res
-          .status(500)
-          .send({ message: "Internal Server Error", error: errorMessage });
+        res.status(200).send(toPublicUser(user));
+      } catch {
+        res.status(500).send({ message: "Internal Server Error" });
       }
     });
-    this.router.put("/api/user/addCoins/:firebaseID", async (req, res) => {
-      try {
-        const firebaseID = req.params.firebaseID;
-        const { coinsToAdd } = req.body;
 
-        if (!coinsToAdd || typeof coinsToAdd !== "number" || coinsToAdd < 0) {
+    this.router.post("/api/user/me/coins", requireAuth, async (req, res) => {
+      try {
+        const { coinsToAdd } = req.body ?? {};
+        if (!Number.isInteger(coinsToAdd) || coinsToAdd <= 0) {
           return res.status(400).send({ message: "Invalid coins amount" });
         }
-
-        const user = await UserModel.findOne({ firebaseID });
+        const user = await UserModel.findByIdAndUpdate(
+          req.session.userId,
+          { $inc: { coins: coinsToAdd } },
+          { new: true }
+        );
         if (!user) {
-          return res.status(404).send({ message: "User not found" });
+          return res.status(401).send({ message: "Not signed in." });
         }
-
-        user.coins += coinsToAdd;
-        await user.save();
-
-        res.status(200).send({
-          message: "Coins added successfully",
-          coins: user.coins,
-        });
-      } catch (error) {
-        const errorMessage =
-          error instanceof Error ? error.message : String(error);
-        res
-          .status(500)
-          .send({ message: "Internal Server Error", error: errorMessage });
+        res.status(200).send(toPublicUser(user));
+      } catch {
+        res.status(500).send({ message: "Internal Server Error" });
       }
     });
   }

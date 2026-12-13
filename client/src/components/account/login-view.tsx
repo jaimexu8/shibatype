@@ -8,9 +8,9 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { useState } from "react";
 import Container from "@mui/material/Container";
-import { FirebaseError } from "firebase/app";
 import { AccountViewType } from "../../constants/constants";
 import { useTheme, useAuth } from "../../app/hooks";
+import { apiErrorMessage } from "../../services/api";
 
 interface LoginViewProps {
   setAccountViewType: React.Dispatch<React.SetStateAction<AccountViewType>>;
@@ -26,14 +26,10 @@ export default function LoginView({ setAccountViewType }: LoginViewProps) {
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     try {
-      const { user } = await login(email, password);
-      if (user) {
-        setAccountViewType(AccountViewType.Account);
-      }
+      await login(email, password);
+      setAccountViewType(AccountViewType.Account);
     } catch (error) {
-      if (error instanceof FirebaseError) {
-        setError("Invalid email or password");
-      }
+      setError(apiErrorMessage(error, "Could not sign in. Try again."));
     }
   };
 

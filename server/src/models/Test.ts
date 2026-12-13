@@ -2,9 +2,11 @@ import mongoose from "mongoose";
 
 const TestSchema = new mongoose.Schema(
   {
-    firebaseID: {
-      type: String,
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "users",
       required: true,
+      index: true,
     },
     displayName: {
       type: String,

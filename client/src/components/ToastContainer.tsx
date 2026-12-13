@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from "react";
 import Toast from "./Toast";
+import { ToastContext } from "../contexts/ToastContext";
 
 interface ToastMessage {
   id: string;
@@ -11,16 +12,6 @@ interface ToastMessage {
 interface ToastContainerProps {
   children: React.ReactNode;
 }
-
-export const ToastContext = React.createContext<{
-  showToast: (
-    message: string | React.ReactNode,
-    type?: "success" | "info" | "warning" | "error",
-    duration?: number
-  ) => void;
-}>({
-  showToast: () => {},
-});
 
 export const ToastProvider: React.FC<ToastContainerProps> = ({ children }) => {
   const [toasts, setToasts] = useState<ToastMessage[]>([]);

@@ -11,7 +11,7 @@ import {
   faLock,
   faCoins,
 } from "@fortawesome/free-solid-svg-icons";
-import { useTheme, useAuth, useUser } from "../../app/hooks";
+import { useTheme, useAuth } from "../../app/hooks";
 import { useEffect, useState, useRef } from "react";
 import {
   Dialog,
@@ -24,20 +24,20 @@ import {
   Typography,
   Paper,
 } from "@mui/material";
-import { auth } from "../../config/firebase";
-import { dark, cafe, pine } from "../../styles/themes";
+import api from "../../services/api";
+import { AuthUser } from "../../contexts/AuthContext";
+import { dark, cafe, pine, themeByName } from "../../styles/themes";
 import "./header.css";
 
 export default function Header() {
   const { theme, setTheme } = useTheme();
-  const { currentUser } = useAuth();
-  const { userData } = useUser();
+  const { currentUser, setCurrentUser } = useAuth();
   const [open, setOpen] = useState(false);
   const [selectedTheme, setSelectedTheme] = useState(theme.name);
   const [userThemes, setUserThemes] = useState<string[]>([]);
   const [recentlyClosed, setRecentlyClosed] = useState(false);
   const themeButtonRef = useRef<HTMLButtonElement>(null);
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const handleOpen = () => {
     if (!recentlyClosed) {
@@ -67,12 +67,8 @@ export default function Header() {
   };
 
   useEffect(() => {
-    if (userData) {
-      setUserThemes(userData.themes || ["dark"]);
-    } else if (!currentUser) {
-      setUserThemes(["dark"]);
-    }
-  }, [userData, currentUser]);
+    setUserThemes(currentUser?.themes ?? ["dark"]);
+  }, [currentUser]);
 
   useEffect(() => {
     return () => {
@@ -87,25 +83,13 @@ export default function Header() {
       return;
     }
 
-    switch (selectedTheme) {
-      case "dark":
-        setTheme(dark);
-        break;
-      case "cafe":
-        setTheme(cafe);
-        break;
-      case "pine":
-        setTheme(pine);
-        break;
-      default:
-        setTheme(dark);
-    }
+    setTheme(themeByName(selectedTheme));
 
-    const user = auth.currentUser;
-    if (user) {
-      fetch(`/api/user/selectTheme/${user.uid}/${selectedTheme}`, {
-        method: "POST",
-      }).catch((err) => console.error("Failed to save theme:", err));
+    if (currentUser) {
+      api
+        .put<AuthUser>("/api/user/me/theme", { theme: selectedTheme })
+        .then((response) => setCurrentUser(response.data))
+        .catch((err) => console.error("Failed to save theme:", err));
     }
 
     handleClose();
@@ -171,7 +155,7 @@ export default function Header() {
                   color: "var(--text-color)",
                 }}
               >
-                {userData?.coins || 0}
+                {currentUser?.coins ?? 0}
               </Typography>
             </Box>
           )}

@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback, CSSProperties } from "react";
-import { useTheme, useUser } from "../../app/hooks";
+import { useTheme, useAuth } from "../../app/hooks";
 import { useToast } from "../../hooks/useToast";
-import { getAuth } from "firebase/auth";
 import { TestStatus, charRegex } from "../../constants/constants";
 import { CharObject, Results, Settings } from "./typing-test.interface";
 import {
@@ -37,9 +36,9 @@ function TypingTest() {
   const [settings, setSettings] = useState<Settings>({ wordCount: 30 });
 
   const { theme } = useTheme();
-  const { addCoins } = useUser();
+  const { currentUser, addCoins } = useAuth();
+  const isSignedIn = currentUser !== null;
   const { showToast } = useToast();
-  const user = getAuth().currentUser;
 
   // Flash animation effect
   useEffect(() => {
@@ -126,7 +125,7 @@ function TypingTest() {
       });
       setResults(testResults);
 
-      if (user) {
+      if (isSignedIn) {
         const calculatedGoldReward = calculateGoldReward({
           wpm: testResults.wpm,
           charAccuracy: testResults.charAccuracy,
@@ -157,18 +156,16 @@ function TypingTest() {
     prompt,
     seconds,
     testStatus,
-    user,
+    isSignedIn,
     addCoins,
     showToast,
   ]);
 
   useEffect(() => {
-    if (results && user) {
+    if (results && isSignedIn) {
       const postResults = async () => {
         try {
           await api.post("/api/test/", {
-            firebaseID: user.uid,
-            displayName: user.displayName,
             wpm: results?.wpm,
             accuracy: results?.charAccuracy,
             prompt,
@@ -184,7 +181,7 @@ function TypingTest() {
       };
       postResults();
     }
-  }, [prompt, results, seconds, user]);
+  }, [prompt, results, seconds, isSignedIn]);
 
   const openSettings = () => {
     setSettingsOpen(true);
@@ -244,7 +241,7 @@ function TypingTest() {
     start,
     charArray,
     testStatus,
-    user,
+    isSignedIn,
     seconds,
     handleTestStart,
     handleTestEnd,

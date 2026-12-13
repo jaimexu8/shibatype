@@ -9,7 +9,7 @@ import Typography from "@mui/material/Typography";
 import Container from "@mui/material/Container";
 import { useAuth, useTheme } from "../../app/hooks";
 import { AccountViewType } from "../../constants/constants";
-import { FirebaseError } from "firebase/app";
+import { apiErrorMessage } from "../../services/api";
 
 interface SignupViewProps {
   setAccountViewType: React.Dispatch<React.SetStateAction<number>>;
@@ -26,16 +26,10 @@ export default function SignupView({ setAccountViewType }: SignupViewProps) {
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     try {
-      const { user } = await signup(email, username, password);
-      if (user) {
-        setAccountViewType(AccountViewType.Account);
-      }
+      await signup(email, username, password);
+      setAccountViewType(AccountViewType.Account);
     } catch (error) {
-      if (error instanceof FirebaseError) {
-        setError(
-          "Invalid email, username, or password (Note: password must be 6 characters or more)"
-        );
-      }
+      setError(apiErrorMessage(error, "Could not create the account. Try again."));
     }
   };
 

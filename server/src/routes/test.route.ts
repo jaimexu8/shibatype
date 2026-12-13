@@ -6,6 +6,8 @@ import {
   validateTestPrompt,
 } from "../middlewares/test.middleware";
 import TestModel from "../models/Test";
+import CreateTestData from "../interfaces/test.interface";
+import { requireAuth } from "../middlewares/auth.middleware";
 import UserModel from "../models/User";
 import {
   isStitchPreview,
@@ -25,20 +27,7 @@ export default class TestRoute implements Routes {
 
   private loadWords() {
     try {
-      let WORDS_FILE_PATH = path.join(__dirname, "../data/words.txt");
-
-      if (!fs.existsSync(WORDS_FILE_PATH)) {
-        WORDS_FILE_PATH = path.join(__dirname, "../../../api/words.txt");
-      }
-
-      if (!fs.existsSync(WORDS_FILE_PATH)) {
-        WORDS_FILE_PATH = path.join(process.cwd(), "api/words.txt");
-      }
-
-      if (!fs.existsSync(WORDS_FILE_PATH)) {
-        WORDS_FILE_PATH = path.join(process.cwd(), "server/src/data/words.txt");
-      }
-
+      const WORDS_FILE_PATH = path.join(__dirname, "../data/words.txt");
       const data = fs.readFileSync(WORDS_FILE_PATH, "utf8");
       this.words = data.split("\n").filter((word) => word.trim().length > 0);
       console.log(`Loaded ${this.words.length} words from ${WORDS_FILE_PATH}`);
@@ -58,17 +47,26 @@ export default class TestRoute implements Routes {
   }
 
   private initializeRoutes() {
-    this.router.post("/api/test/", validateTest, async (req, res) => {
+    this.router.post("/api/test/", requireAuth, validateTest, async (req, res) => {
       try {
-        const user = await UserModel.findOne({
-          firebaseID: req.body.firebaseID,
-        });
+        const user = await UserModel.findById(req.session.userId);
         if (!user) {
-          return res.status(405).send({ message: "User not found." });
+          return res.status(401).send({ message: "Not signed in." });
         }
 
-        const test = new TestModel(req.body);
-        await test.save();
+        const body = req.body as CreateTestData;
+        const test = await TestModel.create({
+          user: user._id,
+          displayName: user.displayName,
+          wpm: body.wpm,
+          accuracy: body.accuracy,
+          prompt: body.prompt,
+          wordsTyped: body.wordsTyped,
+          wordMistakes: body.wordMistakes,
+          charsTyped: body.charsTyped,
+          charMistakes: body.charMistakes,
+          seconds: body.seconds,
+        });
 
         user.tests.push(test._id);
         await user.save();
@@ -143,10 +141,9 @@ export default class TestRoute implements Routes {
         }
       }
     );
-    this.router.get("/api/test/user/:firebaseID", async (req, res) => {
+    this.router.get("/api/test/me", requireAuth, async (req, res) => {
       try {
-        const firebaseID = req.params.firebaseID;
-        const tests = await TestModel.find({ firebaseID })
+        const tests = await TestModel.find({ user: req.session.userId })
           .sort({ createdAt: -1 })
           .select("wpm accuracy createdAt seconds wordsTyped");
 

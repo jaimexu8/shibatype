@@ -9,9 +9,6 @@ const __dirname = path.dirname(__filename);
 export default defineConfig({
   envDir: path.resolve(__dirname, ".."),
   plugins: [react()],
-  optimizeDeps: {
-    include: ["firebase/app", "firebase/auth"],
-  },
   resolve: {
     conditions: ["import", "module", "browser", "default"],
   },
@@ -19,9 +16,6 @@ export default defineConfig({
     outDir: "dist",
     sourcemap: false,
     minify: "esbuild",
-    commonjsOptions: {
-      include: [/firebase/, /node_modules/],
-    },
     rollupOptions: {
       output: {
         manualChunks: {
